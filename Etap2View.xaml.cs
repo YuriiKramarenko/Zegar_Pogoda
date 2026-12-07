@@ -1,7 +1,8 @@
 
 using System;
+using System.Globalization;
 using System.Net.Http;
-using System.Text.Json;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Threading;
@@ -10,7 +11,9 @@ namespace Zegar_Pogoda;
 
 public partial class Etap2View : UserControl
 {
-    private static readonly HttpClient klientHttp = new();
+    private readonly OpenMeteoService serwis = new();
+
+    private bool ladowanieListy = false;
 
     public Etap2View()
     {
@@ -31,34 +34,71 @@ public partial class Etap2View : UserControl
         zegar.Start();
     }
 
-    private async void BtnPogoda_Click(object sender, RoutedEventArgs e)
+    // Wyszukiwanie miasta
+    private async void BtnSzukaj_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is not Button przycisk || przycisk.Tag is not string adres)
-            return;
+        string nazwa = txtMiasto.Text.Trim();
 
-        przycisk.IsEnabled = false;
-        txtWynik.Text = "Pobieranie danych pogodowych...";
+        if (string.IsNullOrWhiteSpace(nazwa))
+        {
+            txtKomunikat.Text = "Wpisz nazwę miasta";
+            return;
+        }
+
+        lstMiasta.ItemsSource = null;
+        txtWynik.Text = "";
+        txtKomunikat.Text = "Wyszukiwanie miejscowości...";
 
         try
         {
-            // Pobieranie danych z internetu
-            string daneJson = await klientHttp.GetStringAsync(adres);
+            var miasta = await serwis.SzukajMiast(nazwa);
 
-            // Odczyt danych JSON
-            using JsonDocument dokument = JsonDocument.Parse(daneJson);
+            if (miasta.Count == 0)
+            {
+                txtKomunikat.Text = "Nie znaleziono miasta";
+                return;
+            }
 
-            // Pobranie aktualnych danych pogodowych
-            JsonElement pogoda = dokument.RootElement.GetProperty("current");
+            ladowanieListy = true;
 
-            // Odczyt poszczególnych wartości
-            double temperatura = pogoda.GetProperty("temperature_2m").GetDouble();
-            double odczuwalna = pogoda.GetProperty("apparent_temperature").GetDouble();
-            int wilgotnosc = pogoda.GetProperty("relative_humidity_2m").GetInt32();
-            double wiatr = pogoda.GetProperty("wind_speed_10m").GetDouble();
-            int kodPogody = pogoda.GetProperty("weather_code").GetInt32();
+            lstMiasta.ItemsSource = miasta;
 
-            // Tłumaczenie kodu pogody na język polski
-            string opisPogody = kodPogody switch
+            ladowanieListy = false;
+
+            txtKomunikat.Text = "Wybierz miejscowość z listy.";
+        }
+        catch (HttpRequestException)
+        {
+            txtKomunikat.Text = "Brak połączenia z internetem!";
+        }
+        catch (Exception blad)
+        {
+            txtKomunikat.Text = "Wystąpił błąd: " + blad.Message;
+        }
+        finally
+        {
+            ladowanieListy = false;
+        }
+    }
+
+    // Wybór miasta z listy
+    private async void LstMiasta_SelectionChanged(
+        object sender, SelectionChangedEventArgs e)
+    {
+        if (ladowanieListy)
+            return;
+
+        if (lstMiasta.SelectedItem is not Miasto miasto)
+            return;
+
+        txtKomunikat.Text = "Pobieranie pogody...";
+        txtWynik.Text = "";
+
+        try
+        {
+            DanePogodowe pogoda = await serwis.PobierzPogode(miasto);
+
+            string opisPogody = pogoda.KodPogody switch
             {
                 0 => "Bezchmurnie",
                 1 => "Przeważnie słonecznie",
@@ -78,30 +118,27 @@ public partial class Etap2View : UserControl
                 _ => "Nieznane warunki pogodowe"
             };
 
-            // Wyświetlenie danych po polsku
             txtWynik.Text =
-                "AKTUALNA POGODA\n\n" +
-                $"Temperatura: {temperatura} °C\n" +
-                $"Temperatura odczuwalna: {odczuwalna} °C\n" +
-                $"Wilgotność powietrza: {wilgotnosc} %\n" +
-                $"Prędkość wiatru: {wiatr} km/h\n" +
+                $"POGODA: {miasto.Nazwa}\n\n" +
+                $"Temperatura: {pogoda.Temperatura.ToString("F1", CultureInfo.GetCultureInfo("pl-PL"))} °C\n" +
+                $"Temperatura odczuwalna: {pogoda.Odczuwalna.ToString("F1", CultureInfo.GetCultureInfo("pl-PL"))} °C\n" +
+                $"Wilgotność powietrza: {pogoda.Wilgotnosc} %\n" +
+                $"Prędkość wiatru: {pogoda.Wiatr.ToString("F1", CultureInfo.GetCultureInfo("pl-PL"))} km/h\n" +
                 $"Warunki pogodowe: {opisPogody}";
+
+            txtKomunikat.Text = "Pobrano dane pogodowe.";
+
+            txtPobrano.Text =
+                "Ostatnia aktualizacja: " +
+                DateTime.Now.ToString("HH:mm:ss");
         }
         catch (HttpRequestException)
         {
-            txtWynik.Text = "Błąd połączenia z internetem!";
-        }
-        catch (JsonException)
-        {
-            txtWynik.Text = "Błąd odczytu danych pogodowych!";
+            txtKomunikat.Text = "Błąd połączenia z internetem!";
         }
         catch (Exception blad)
         {
-            txtWynik.Text = "Wystąpił błąd: " + blad.Message;
-        }
-        finally
-        {
-            przycisk.IsEnabled = true;
+            txtKomunikat.Text = "Wystąpił błąd: " + blad.Message;
         }
     }
 }

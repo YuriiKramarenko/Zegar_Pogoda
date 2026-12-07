@@ -2,40 +2,73 @@
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Margin="12">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
+	<Grid Margin="12">
+		<Grid.RowDefinitions>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="Auto"/>
+			<RowDefinition Height="*"/>
+		</Grid.RowDefinitions>
 
-        <TextBlock x:Name="txtGodzina" Grid.Row="0"
-                   FontSize="44" FontWeight="Bold"
+		<!-- Zegar -->
+		<TextBlock x:Name="txtGodzina"
+                   Grid.Row="0"
+                   FontSize="44"
+                   FontWeight="Bold"
                    HorizontalAlignment="Center"/>
 
-        <StackPanel Grid.Row="1" Orientation="Horizontal"
-                    HorizontalAlignment="Center" Margin="0,8">
-            <Button Content="Pogoda: Warszawa" Padding="12,6" Margin="4"
-                    Tag="https://api.open-meteo.com/v1/forecast?latitude=52.2297&amp;longitude=21.0122&amp;current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&amp;timezone=Europe/Warsaw"
-                    Click="BtnPogoda_Click"/>
-            <Button Content="Pogoda: Kraków" Padding="12,6" Margin="4"
-                    Tag="https://api.open-meteo.com/v1/forecast?latitude=50.0647&amp;longitude=19.9450&amp;current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code&amp;timezone=Europe/Warsaw"
-                    Click="BtnPogoda_Click"/>
-        </StackPanel>
+		<!-- Wyszukiwanie miasta -->
+		<StackPanel Grid.Row="1" Margin="0,8">
 
-        <Grid Grid.Row="2">
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*"/>
-                <RowDefinition Height="Auto"/>
-            </Grid.RowDefinitions>
+			<DockPanel>
+				<Button Content="Szukaj"
+                        Padding="12,6"
+                        Margin="4"
+                        DockPanel.Dock="Right"
+                        Click="BtnSzukaj_Click"/>
 
-            <ScrollViewer Grid.Row="0"
+				<TextBox x:Name="txtMiasto"
+                         Height="34"
+                         FontSize="16"
+                         VerticalContentAlignment="Center"
+                         Margin="4"
+                         ToolTip="Wpisz nazwę miasta"/>
+			</DockPanel>
+
+			<ListBox x:Name="lstMiasta"
+                     Height="110"
+                     Margin="4"
+                     SelectionChanged="LstMiasta_SelectionChanged"
+                     DisplayMemberPath="Nazwa"/>
+
+			<TextBlock x:Name="txtKomunikat"
+                       Margin="4"
+                       Foreground="DarkBlue"
+                       TextWrapping="Wrap"/>
+
+		</StackPanel>
+
+		<!-- Wyniki pogody -->
+		<Grid Grid.Row="2">
+			<Grid.RowDefinitions>
+				<RowDefinition Height="*"/>
+				<RowDefinition Height="Auto"/>
+			</Grid.RowDefinitions>
+
+			<ScrollViewer Grid.Row="0"
                           VerticalScrollBarVisibility="Auto"
                           HorizontalScrollBarVisibility="Disabled">
-                <TextBlock x:Name="txtWynik" TextWrapping="Wrap"/>
-            </ScrollViewer>
 
-            <TextBlock x:Name="txtPobrano" Grid.Row="1" Margin="0,6,0,0"/>
-        </Grid>
-    </Grid>
+				<TextBlock x:Name="txtWynik"
+                           FontSize="16"
+                           TextWrapping="Wrap"
+                           Margin="4"/>
+
+			</ScrollViewer>
+
+			<TextBlock x:Name="txtPobrano"
+                       Grid.Row="1"
+                       Margin="0,6,0,0"/>
+
+		</Grid>
+	</Grid>
 </UserControl>
